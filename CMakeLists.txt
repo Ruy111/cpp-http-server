@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(http_server
     src/main.cpp
     src/net/Server.cpp
+    src/http/HttpRequest.cpp
 )
 
 target_include_directories(http_server PRIVATE
