@@ -1,6 +1,8 @@
 #ifndef SERVER_H
 #define SERVER_H
 
+#include "http/Router.h"
+
 class Server
 {
 private:
@@ -9,7 +11,7 @@ private:
 public:
     explicit Server(int port);
 
-    int start();
+    int start(const Router& router);
 };
 
 #endif

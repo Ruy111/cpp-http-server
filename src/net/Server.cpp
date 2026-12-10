@@ -1,6 +1,7 @@
 #include "net/Server.h"
 #include "http/HttpRequest.h"
 #include "http/HttpResponse.h"
+#include "http/Router.h"
 
 #include <iostream>
 #include <string>
@@ -35,7 +36,8 @@ static bool readRequestHead(
         {
             raw.append(buffer, n);
 
-            std::size_t pos = raw.find("\r\n\r\n");
+            std::size_t pos =
+                raw.find("\r\n\r\n");
 
             if (pos != std::string::npos)
             {
@@ -98,9 +100,10 @@ Server::Server(int port)
 {
 }
 
-int Server::start()
+int Server::start(const Router& router)
 {
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
+    int server_fd =
+        socket(AF_INET, SOCK_STREAM, 0);
 
     if (server_fd == -1)
     {
@@ -125,9 +128,10 @@ int Server::start()
     addr.sin_port = htons(port_);
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
-    if (bind(server_fd,
-             reinterpret_cast<sockaddr*>(&addr),
-             sizeof(addr)) == -1)
+    if (bind(
+            server_fd,
+            reinterpret_cast<sockaddr*>(&addr),
+            sizeof(addr)) == -1)
     {
         perror("bind");
         close(server_fd);
@@ -165,7 +169,6 @@ int Server::start()
 
         HttpRequest request;
 
-        // Day 4 新增：创建响应对象
         HttpResponse response;
 
         if (readRequestHead(client_fd, raw) &&
@@ -179,37 +182,20 @@ int Server::start()
             std::cout << "Path: "
                       << request.getPath() << "\n";
 
-            std::cout << "Version: "
-                      << request.getVersion() << "\n";
-
-            std::cout << "Headers:\n";
-
-            for (const auto& item : request.getHeaders())
-            {
-                std::cout << item.first
-                          << ": "
-                          << item.second << "\n";
-            }
-
-            // Day 4 新增：成功响应
-            response.setStatus(200, "OK");
-            response.setContentType("text/plain");
-            response.setBody("Request parsed\n");
+            // Day 5 核心：交给 Router 处理
+            router.handle(request, response);
         }
         else
         {
             std::cout << "HTTP 请求解析失败\n";
 
-            // Day 4 新增：错误响应
             response.setStatus(400, "Bad Request");
             response.setContentType("text/plain");
             response.setBody("Invalid request\n");
         }
 
-        // Day 4 新增：构造标准 HTTP 响应
         std::string data = response.toString();
 
-        // 发送响应
         if (!sendAll(client_fd, data))
         {
             std::cerr << "发送响应失败\n";
@@ -217,7 +203,8 @@ int Server::start()
 
         close(client_fd);
 
-        std::cout << "客户端连接已关闭" << std::endl;
+        std::cout << "客户端连接已关闭"
+                  << std::endl;
     }
 
     close(server_fd);

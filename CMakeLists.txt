@@ -11,6 +11,7 @@ add_executable(http_server
     src/net/Server.cpp
     src/http/HttpRequest.cpp
     src/http/HttpResponse.cpp
+    src/http/Router.cpp
 )
 
 target_include_directories(http_server PRIVATE
