@@ -10,6 +10,7 @@ add_executable(http_server
     src/main.cpp
     src/net/Server.cpp
     src/http/HttpRequest.cpp
+    src/http/HttpResponse.cpp
 )
 
 target_include_directories(http_server PRIVATE

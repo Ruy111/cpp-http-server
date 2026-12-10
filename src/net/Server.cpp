@@ -1,5 +1,6 @@
 #include "net/Server.h"
 #include "http/HttpRequest.h"
+#include "http/HttpResponse.h"
 
 #include <iostream>
 #include <string>
@@ -38,7 +39,6 @@ static bool readRequestHead(
 
             if (pos != std::string::npos)
             {
-                // 今天只保留请求头
                 raw.resize(pos + 4);
                 return true;
             }
@@ -61,7 +61,7 @@ static bool readRequestHead(
     return false;
 }
 
-// 完整发送字符串
+// 完整发送数据
 static bool sendAll(
     int fd, const std::string& data)
 {
@@ -100,7 +100,6 @@ Server::Server(int port)
 
 int Server::start()
 {
-    // 创建监听 Socket
     int server_fd = socket(AF_INET, SOCK_STREAM, 0);
 
     if (server_fd == -1)
@@ -162,11 +161,12 @@ int Server::start()
             break;
         }
 
-        // 接收原始 HTTP 请求头
         std::string raw;
 
-        // 创建 HTTP 请求对象
         HttpRequest request;
+
+        // Day 4 新增：创建响应对象
+        HttpResponse response;
 
         if (readRequestHead(client_fd, raw) &&
             request.parse(raw))
@@ -191,22 +191,32 @@ int Server::start()
                           << item.second << "\n";
             }
 
-            if (!sendAll(client_fd, "Request parsed\n"))
-            {
-                std::cerr << "发送失败\n";
-            }
+            // Day 4 新增：成功响应
+            response.setStatus(200, "OK");
+            response.setContentType("text/plain");
+            response.setBody("Request parsed\n");
         }
         else
         {
             std::cout << "HTTP 请求解析失败\n";
 
-            if (!sendAll(client_fd, "Invalid request\n"))
-            {
-                std::cerr << "发送失败\n";
-            }
+            // Day 4 新增：错误响应
+            response.setStatus(400, "Bad Request");
+            response.setContentType("text/plain");
+            response.setBody("Invalid request\n");
+        }
+
+        // Day 4 新增：构造标准 HTTP 响应
+        std::string data = response.toString();
+
+        // 发送响应
+        if (!sendAll(client_fd, data))
+        {
+            std::cerr << "发送响应失败\n";
         }
 
         close(client_fd);
+
         std::cout << "客户端连接已关闭" << std::endl;
     }
 
